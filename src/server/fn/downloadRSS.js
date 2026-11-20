@@ -1,8 +1,7 @@
-const ptn = require('parse-torrent-name')
-
 const Config = require('../models/Config')
 const getRSS = require('./getRSS')
 const { getDeluge, download } = require('./deluge')
+const { ownedKey, metaKey } = require('./matchFiles')
 
 module.exports = async () => {
   const config = await Config.findOne({})
@@ -14,13 +13,12 @@ module.exports = async () => {
     {},
   )
 
-  // Library entries count as owned too, so removing a torrent after
-  // extraction never makes the feed grab the same release again.
-  const torrentKeys = torrents.concat(library).reduce((acc, tor) => {
-    const meta = ptn(tor.name.replace(/\.\.+/g, '.'))
-    acc[`${meta.title}-${meta.season}-${meta.episode}`] = true
-    return acc
-  }, {})
+  // Keys ignore case and separators: extracted files are usually lowercase
+  // while feed titles are not. Library entries count as owned too, so removing
+  // a torrent after extraction never makes the feed grab the release again.
+  const owned = new Set(
+    torrents.map(tor => ownedKey(tor.name)).concat(library.map(entry => metaKey(entry.meta))),
+  )
 
   const relevants = {}
 
@@ -37,9 +35,8 @@ module.exports = async () => {
 
   Object.keys(relevants).forEach(key => {
     const torrent = relevants[key]
-    const meta = ptn(torrent.title.replace(/\s\s+/g, ' ').replace(/ /g, '.'))
     if (
-      torrentKeys[`${meta.title}-${meta.season}-${meta.episode}`] ||
+      owned.has(ownedKey(torrent.title)) ||
       torrent.title.toLowerCase().includes('dubbed')
     ) {
       return

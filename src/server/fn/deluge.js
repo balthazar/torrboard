@@ -3,7 +3,7 @@ const ptn = require('parse-torrent-name')
 
 const MediaInfo = require('../models/MediaInfo')
 const getFiles = require('./getFiles')
-const { matchFiles, libraryId } = require('./matchFiles')
+const { matchFiles, libraryId, describeOrphan } = require('./matchFiles')
 const fs = require('fs').promises
 
 const { DOWNLOAD_DIR } = require('../../config')
@@ -142,11 +142,11 @@ module.exports = {
             let stat
             try {
               stat = await fs.stat(path)
-            } catch (err) {
+            } catch {
               return null
             }
             const id = libraryId(path)
-            const name = path.split('/').pop().replace(/\.[^.]+$/, '')
+            const { name, meta } = describeOrphan(path, dlDir)
             return {
               id,
               name,
@@ -154,7 +154,7 @@ module.exports = {
               rar: null,
               state: 'Library',
               time_added: stat.mtimeMs / 1000,
-              meta: ptn(name),
+              meta,
               mediaInfo: byTorrentId[id],
             }
           }),
