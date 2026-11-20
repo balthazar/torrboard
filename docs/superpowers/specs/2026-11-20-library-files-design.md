@@ -32,9 +32,13 @@ re-added or re-downloaded.
 2. Media files claimed by no torrent become library entries, served alongside
    torrents and rendered with the same card UI. They group by IMDb id like
    torrents do, so a stray episode joins its series card.
-3. `MediaInfo` gains `files: [String]` (absolute paths). `refreshMediaInfos`
-   also resolves library files (same OMDb/TMDB lookup, same rate limits and
-   attempt tracking, keyed by path).
+3. Library entries get ids `file-<sha1 of absolute path>` and are linked to
+   `MediaInfo` through the existing `torrents` array, so `getMediaInfo`, the
+   `setImdb` override and the `byTorrentId` lookup work unchanged. (Planning
+   change from the first draft's separate `files` field: the id doubles as a
+   `Config.fetchedMedias.<id>` key, which cannot contain the dots a raw path
+   has.) `refreshMediaInfos` also resolves library entries, with the same
+   rate limits and attempt tracking.
 4. One-off: the five films extracted on 2026-11-20 (The Animatrix, Exit Through
    the Gift Shop, To Catch a Killer, TT3D Closer to the Edge, Robot Carnival)
    get their existing `mediainfos` records linked to their new paths, so they
