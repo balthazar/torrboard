@@ -46,6 +46,30 @@ const GET_MEDIAS = gql`
           year
         }
       }
+      library {
+        id
+        name
+        videos
+        time_added
+        rar
+        state
+        meta {
+          title
+          resolution
+          episode
+          season
+        }
+        mediaInfo {
+          imdbID
+          title
+          type
+          image
+          plot
+          rating
+          tags
+          year
+        }
+      }
     }
   }
 `
@@ -389,7 +413,7 @@ export default () => {
   const watched = get(data, 'watched', []).reduce((acc, path) => ((acc[path] = true), acc), {})
 
   const reduced = get(data, 'deluge.torrents', [])
-    .slice()
+    .concat(get(data, 'deluge.library', []))
     .sort((a, b) =>
       sortBy === 'time'
         ? b.time_added - a.time_added
