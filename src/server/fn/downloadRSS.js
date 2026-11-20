@@ -7,14 +7,16 @@ const { getDeluge, download } = require('./deluge')
 module.exports = async () => {
   const config = await Config.findOne({})
   const rss = await getRSS()
-  const { torrents } = await getDeluge()
+  const { torrents, library = [] } = await getDeluge()
 
   const autoGrabs = config.autoGrabs.reduce(
     (acc, cur) => ((acc[cur.toLowerCase()] = true), acc),
     {},
   )
 
-  const torrentKeys = torrents.reduce((acc, tor) => {
+  // Library entries count as owned too, so removing a torrent after
+  // extraction never makes the feed grab the same release again.
+  const torrentKeys = torrents.concat(library).reduce((acc, tor) => {
     const meta = ptn(tor.name.replace(/\.\.+/g, '.'))
     acc[`${meta.title}-${meta.season}-${meta.episode}`] = true
     return acc

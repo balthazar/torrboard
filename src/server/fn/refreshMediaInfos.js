@@ -35,7 +35,9 @@ const isProbablyMedia = name => !NON_MEDIA_PATTERNS.some(re => re.test(name))
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 module.exports = async () => {
-  const { torrents } = await getDeluge()
+  const { torrents: delugeTorrents, library = [] } = await getDeluge()
+  // Library entries (files with no torrent) resolve exactly like torrents.
+  const torrents = delugeTorrents.concat(library)
   const config = (await Config.findOne()) || {}
   const fetchedMedias = config.fetchedMedias || {}
   const omdbCooledDown =
