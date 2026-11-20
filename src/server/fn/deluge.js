@@ -3,6 +3,8 @@ const ptn = require('parse-torrent-name')
 
 const MediaInfo = require('../models/MediaInfo')
 const getFiles = require('./getFiles')
+const { matchFiles, libraryId } = require('./matchFiles')
+const fs = require('fs').promises
 
 const { DOWNLOAD_DIR } = require('../../config')
 
@@ -98,7 +100,7 @@ module.exports = {
       // torrents:null. Degrade to an empty list rather than crashing the whole
       // query (and the refreshMediaInfos/downloadRSS jobs that share this fn).
       if (!data || !data.torrents) {
-        return { stats: {}, torrents: [], filesUnavailable: false }
+        return { stats: {}, torrents: [], library: [], filesUnavailable: false }
       }
 
       const { files, unavailable: filesUnavailable } = await getFiles()
@@ -111,19 +113,13 @@ module.exports = {
         return acc
       }, {})
 
+      const dlDir = `${DOWNLOAD_DIR}/dl`
+      const torrentList = Object.keys(data.torrents).map(id => ({ id, name: data.torrents[id].name }))
+      const { byTorrent, orphans } = matchFiles(torrentList, files, dlDir)
+
       const torrents = Object.keys(data.torrents).map(id => {
         const meta = ptn(data.torrents[id].name)
-        const key = meta.title
-          .toLowerCase()
-          .replace(/\s\s+/g, ' ')
-          .replace(/ /g, '.')
-          .replace('trilogy', '')
-          .replace(/.s[0-9]+.*/, '')
-
-        const related = files.filter(f => {
-          const fl = f.toLowerCase()
-          return fl.includes(data.torrents[id].name.toLowerCase()) || fl.includes(key)
-        })
+        const related = byTorrent[id] || []
 
         const rar = related.find(f => f.endsWith('.rar') && !f.match(/\.part[0-9]+\.rar/))
         const videos = related.filter(f => !f.endsWith('.rar'))
@@ -138,6 +134,33 @@ module.exports = {
         }
       })
 
+      // Media files no torrent owns (typically extracted output whose torrent
+      // was removed) are served as library entries shaped like torrents.
+      const library = (
+        await Promise.all(
+          orphans.map(async path => {
+            let stat
+            try {
+              stat = await fs.stat(path)
+            } catch (err) {
+              return null
+            }
+            const id = libraryId(path)
+            const name = path.split('/').pop().replace(/\.[^.]+$/, '')
+            return {
+              id,
+              name,
+              videos: [path],
+              rar: null,
+              state: 'Library',
+              time_added: stat.mtimeMs / 1000,
+              meta: ptn(name),
+              mediaInfo: byTorrentId[id],
+            }
+          }),
+        )
+      ).filter(Boolean)
+
       return {
         stats: {
           upSpeed: data.stats.upload_rate,
@@ -145,6 +168,7 @@ module.exports = {
           freeSpace: data.stats.free_space,
         },
         torrents,
+        library,
         filesUnavailable,
       }
     }),

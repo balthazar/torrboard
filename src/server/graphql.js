@@ -79,6 +79,7 @@ const typeDefs = gql`
   type Deluge {
     stats: DelugeStats
     torrents: [DelugeTorrent]
+    library: [DelugeTorrent]
     filesUnavailable: Boolean
   }
 
