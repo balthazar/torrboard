@@ -117,3 +117,9 @@ test('a leftover season folder episode is owned under the feed title of that epi
   const lib = describeOrphan(`${DL}/Show.S01.1080p-GRP/Show.S01E05.1080p-GRP.mkv`, DL)
   assert.equal(metaKey(lib.meta), ownedKey('Show S01E05 1080p WEB H264-GRP'))
 })
+
+test('brackets and parentheses count as separators when matching', () => {
+  const f = `${DL}/__extracted/Movie Title (2016) [1080p].mkv`
+  const r = matchFiles([t('m', 'Movie.Title.2016.1080p.BluRay-GRP')], [f], DL)
+  assert.deepEqual(r.byTorrent.m, [f])
+})

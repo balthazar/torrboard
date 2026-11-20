@@ -13,7 +13,7 @@ const normalize = s =>
   s
     .toLowerCase()
     .replace(EXT_RE, '')
-    .replace(/[\s_.]+/g, '.')
+    .replace(/[\s_.()[\]{}]+/g, '.')
     .replace(/^\.+|\.+$/g, '')
 
 const basename = f => f.split('/').pop()
