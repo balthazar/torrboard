@@ -738,7 +738,12 @@ export default ({ item, watched, onClose }) => {
                     </a>
                   </Tippy>
                   <Tippy content="Copy URL" theme="light" touch={['hold', 400]}>
-                    <a onClick={() => copyUrl(v.url)}>
+                    <a
+                      onClick={() => {
+                        copyUrl(v.url)
+                        setWatched({ variables: { path: v.path, value: true } })
+                      }}
+                    >
                       <MdContentCopy size={16} />
                     </a>
                   </Tippy>
