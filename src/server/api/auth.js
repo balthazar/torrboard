@@ -1,15 +1,32 @@
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
-const mjml2html = require('mjml')
 const randomstring = require('randomstring')
 const cache = require('memory-cache')
 const Mailjet = require('node-mailjet')
+const fs = require('fs')
+const path = require('path')
 
 const User = require('../models/User')
 
 const { BASE_URL, IMAGE_URL, SYSTEM_EMAIL } = require('../../config')
 
 const mailjet = Mailjet.apiConnect(process.env.MAILJET_KEY, process.env.MAILJET_SECRET)
+
+// Pre-rendered from the old inline MJML template, so mjml (and its large,
+// advisory-prone dependency tree) isn't needed at runtime. Placeholders are
+// __NAME__, __URL__ and __IMAGE_URL__.
+const INVITE_TEMPLATE = fs.readFileSync(path.join(__dirname, 'inviteEmail.html'), 'utf8')
+
+const escapeHtml = s =>
+  String(s).replace(
+    /[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  )
+
+const renderInvite = ({ name, url }) =>
+  INVITE_TEMPLATE.replace('__NAME__', () => escapeHtml(name))
+    .replace('__URL__', () => escapeHtml(url))
+    .replace('__IMAGE_URL__', () => escapeHtml(IMAGE_URL))
 
 const createUser = async (parent, { name, email, expires }) => {
   const inviteCode = randomstring.generate()
@@ -23,44 +40,7 @@ const createUser = async (parent, { name, email, expires }) => {
 
   const url = `${BASE_URL}/invite/${inviteCode}`
 
-  const { html } = await mjml2html(`
-<mjml>
-  <mj-head>
-    <mj-attributes>
-      <mj-text font-family="Helvetica" />
-    </mj-attributes>
-
-     <mj-style>
-      .logo td {
-         background-color: #1a1a1a;
-         padding: 20px;
-         border-radius: 50%;
-      }
-    </mj-style>
-  </mj-head>
-  <mj-body background-color="#fcfcfc">
-    <mj-section>
-      <mj-column background-color="white" padding-bottom="20px">
-        <mj-hero mode="fixed-height" height="330px" background-width="600px" background-height="330px" background-url="https://www.gracenote.com/wp-content/uploads/2015/07/Movie-TV-Art-Mosaic-Comp1.jpg" background-color="#2a3448" padding-bottom="30px">
-          <mj-image
-                    css-class="logo"
-                    padding-top="110px"
-                    height="50" src="${IMAGE_URL}" width="50" />
-        </mj-hero>
-        <mj-text font-size="15px">Hello ${name}!</mj-text>
-        <mj-text font-size="15px">An amazing benefactor invited you to the ultra-select club of bFlix, a futuristic new way of consuming movies and series!</mj-text>
-        <mj-divider border-width="1px" border-color="#f5f5f5" />
-        <mj-text font-size="20px" padding-bottom="0px">Total Due</mj-text>
-        <mj-text font-size="20px" font-weight="bold">$0</mj-text>
-        <mj-text font-size="5px">Conditions and surcharges may apply. First month free of charge, but legally binding to a 10 year non-cancellable contract of $12.98/month/user minimum. Payments available in BTC or bitbean with a 15% discount. Service can be abruptly cancelled if you were to become a little fukboi/fukgurl. Note that service cancellation does not release you from the obligation to pay.</mj-text>
-        <mj-button href="${url}" align="left" background-color="blue">
-          ACTIVATE
-        </mj-button>
-      </mj-column>
-    </mj-section>
-  </mj-body>
-</mjml>
-  `)
+  const html = renderInvite({ name, url })
 
   const request = mailjet.post('send', { version: 'v3.1' }).request({
     Messages: [

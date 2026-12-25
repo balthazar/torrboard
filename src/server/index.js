@@ -7,7 +7,6 @@ const cookieParser = require('cookie-parser')
 const { ApolloServer } = require('@apollo/server')
 const { expressMiddleware } = require('@as-integrations/express4')
 const { makeExecutableSchema } = require('@graphql-tools/schema')
-const { scheduleJob } = require('node-schedule')
 
 const { __APIPORT__ } = require('../config')
 const { typeDefs, resolvers, context } = require('./graphql')
@@ -99,7 +98,7 @@ start().catch(err => logErr('start', err))
 
 // Last-resort handlers so a stray throw or rejection doesn't take down the api.
 // Node's default behavior on unhandledRejection switched to "terminate" in v15,
-// and node-schedule jobs are a common source of unobserved rejections.
+// and scheduled jobs are a common source of unobserved rejections.
 process.on('unhandledRejection', err => logErr('unhandledRejection', err))
 process.on('uncaughtException', err => logErr('uncaughtException', err))
 
@@ -112,10 +111,26 @@ const safely = (name, fn) => async () => {
 }
 
 // Every 2 minutes
-scheduleJob('*/2 * * * *', async () => {
+setInterval(async () => {
   await safely('refreshMediaInfos', refreshMediaInfos)()
   await safely('downloadRSS', downloadRSS)()
-})
+}, 2 * 60e3)
+
+// Runs fn every day at hour:minute local time. Re-arms after each run so DST
+// shifts and timer drift never accumulate.
+const runDaily = (hour, minute, fn) => {
+  const arm = () => {
+    const now = new Date()
+    const next = new Date(now)
+    next.setHours(hour, minute, 0, 0)
+    if (next <= now) next.setDate(next.getDate() + 1)
+    setTimeout(async () => {
+      await fn()
+      arm()
+    }, next - now)
+  }
+  arm()
+}
 
 // Daily at 04:15, swap rotated/dead Amazon poster URLs for TMDB ones.
-scheduleJob('15 4 * * *', safely('healPosters', () => healPosters()))
+runDaily(4, 15, safely('healPosters', () => healPosters()))
