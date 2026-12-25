@@ -27,5 +27,6 @@ OMDB={omdbKey}
 DELUGE={pass}:{host}
 YOUTUBE={apiKey}
 JWT_SECRET={secret}
-SENDGRID={apiKey}
+RESEND_API_KEY={apiKey}
+SYSTEM_EMAIL={sender} # optional, defaults to bflix@mail.natazar.org
 ```

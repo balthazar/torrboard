@@ -1,3 +1,5 @@
 .cache/
 dist/
 .env
+.gstack/
+.superpowers/

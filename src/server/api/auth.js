@@ -2,31 +2,12 @@ const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
 const randomstring = require('randomstring')
 const cache = require('memory-cache')
-const Mailjet = require('node-mailjet')
-const fs = require('fs')
-const path = require('path')
 
 const User = require('../models/User')
+const sendEmail = require('../fn/sendEmail')
+const renderInvite = require('../fn/renderInvite')
 
-const { BASE_URL, IMAGE_URL, SYSTEM_EMAIL } = require('../../config')
-
-const mailjet = Mailjet.apiConnect(process.env.MAILJET_KEY, process.env.MAILJET_SECRET)
-
-// Pre-rendered from the old inline MJML template, so mjml (and its large,
-// advisory-prone dependency tree) isn't needed at runtime. Placeholders are
-// __NAME__, __URL__ and __IMAGE_URL__.
-const INVITE_TEMPLATE = fs.readFileSync(path.join(__dirname, 'inviteEmail.html'), 'utf8')
-
-const escapeHtml = s =>
-  String(s).replace(
-    /[&<>"']/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  )
-
-const renderInvite = ({ name, url }) =>
-  INVITE_TEMPLATE.replace('__NAME__', () => escapeHtml(name))
-    .replace('__URL__', () => escapeHtml(url))
-    .replace('__IMAGE_URL__', () => escapeHtml(IMAGE_URL))
+const { BASE_URL, INVITE_HEADER_URL } = require('../../config')
 
 const createUser = async (parent, { name, email, expires }) => {
   const inviteCode = randomstring.generate()
@@ -40,25 +21,18 @@ const createUser = async (parent, { name, email, expires }) => {
 
   const url = `${BASE_URL}/invite/${inviteCode}`
 
-  const html = renderInvite({ name, url })
+  const html = renderInvite({ name, url, headerUrl: INVITE_HEADER_URL })
 
-  const request = mailjet.post('send', { version: 'v3.1' }).request({
-    Messages: [
-      {
-        From: {
-          Email: SYSTEM_EMAIL,
-          Name: 'bFlix',
-        },
-        To: [
-          {
-            Email: email,
-          },
-        ],
-        Subject: '[bFlix] Welcome!',
-        HTMLPart: html,
-      },
-    ],
-  })
+  try {
+    await sendEmail({ to: email, subject: '[bFlix] Welcome!', html })
+  } catch (err) {
+    // The user already exists at this point, so surface the invite link to the
+    // admin rather than failing silently; they can share it manually.
+    console.error('[createUser] invite email failed', err)
+    throw new Error(`User created, but the invite email failed (${err.message}). Invite link: ${url}`)
+  }
+
+  return true
 }
 
 const makeToken = payload => {

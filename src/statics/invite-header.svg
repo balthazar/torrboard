@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" width="560" height="180">
+  <!-- Header for the invite email, rendered to invite-header.png by
+       scripts/makeLogo.js (mail clients strip SVG). A grid of crosses fades out
+       along the diagonal under a faint accent glow, and the B carries the
+       loader's mid-assembly tints (light/base/dark), held still. -->
+  <defs>
+    <clipPath id="b">
+      <path fill-rule="evenodd" d="M22,10 H56 A18,19 0 0 1 56,48 H60 A20,21 0 0 1 60,90 H22 Z M36,22 H54 A7,7 0 0 1 54,36 H36 Z M36,60 H58 A8,8 0 0 1 58,76 H36 Z"/>
+    </clipPath>
+    <pattern id="cross" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M9 5.5v7M5.5 9h7" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.3" stroke-linecap="round"/>
+    </pattern>
+    <linearGradient id="diag" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="300">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="0.85" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="180">
+      <rect width="560" height="180" fill="url(#diag)"/>
+    </mask>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="100" cy="10" r="480">
+      <stop offset="0" stop-color="#0697ff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#0697ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="560" height="180" fill="#141414"/>
+  <rect width="560" height="180" fill="url(#glow)"/>
+  <rect width="560" height="180" fill="url(#cross)" mask="url(#fade)"/>
+  <rect y="179" width="560" height="1" fill="#ffffff" fill-opacity="0.06"/>
+
+  <!-- 64px mark, centred: viewBox units 0..100 scaled by 0.64 -->
+  <g transform="translate(248 58) scale(0.64)">
+    <g clip-path="url(#b)">
+      <rect x="20" width="9.4" height="100" fill="#3aaaff"/>
+      <rect x="28.86" width="9.4" height="100" fill="#0697ff"/>
+      <rect x="37.71" width="9.4" height="100" fill="#0466b0"/>
+      <rect x="46.57" width="9.4" height="100" fill="#0697ff"/>
+      <rect x="55.43" width="9.4" height="100" fill="#3aaaff"/>
+      <rect x="64.29" width="9.4" height="100" fill="#0697ff"/>
+      <rect x="73.14" width="9.4" height="100" fill="#0466b0"/>
+    </g>
+  </g>
+</svg>

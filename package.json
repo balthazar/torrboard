@@ -30,7 +30,6 @@
     "lodash": "^4.17.15",
     "memory-cache": "^0.2.0",
     "mongoose": "^9.6.2",
-    "node-mailjet": "^6.0.8",
     "parse-torrent-name": "^0.5.4",
     "randomstring": "^1.1.5",
     "react": "^19.2.6",

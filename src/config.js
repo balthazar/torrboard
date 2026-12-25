@@ -12,7 +12,8 @@ module.exports = {
 
   BASE_URL,
   IMAGE_URL: `${BASE_URL}/brand/bflix.png`,
+  INVITE_HEADER_URL: `${BASE_URL}/brand/invite-header.png`,
   DOWNLOAD_URL: process.env.DOWNLOAD_URL || BASE_URL,
   DOWNLOAD_DIR: process.env.DOWNLOAD_DIR || '/home/media',
-  SYSTEM_EMAIL: process.env.SYSTEM_EMAIL || 'media@balthazar.dev',
+  SYSTEM_EMAIL: process.env.SYSTEM_EMAIL || 'bflix@mail.natazar.org',
 }
