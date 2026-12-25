@@ -10,6 +10,7 @@ test('fills every placeholder', () => {
   const html = render()
   assert.doesNotMatch(html, /__[A-Z_]+__/)
   assert.match(html, /You're in, Alex\./)
+  assert.match(html, /club of bFlix \(also known by some as Natflix\)/)
   assert.match(html, /src="https:\/\/x\.test\/brand\/h\.png"/)
 })
 
